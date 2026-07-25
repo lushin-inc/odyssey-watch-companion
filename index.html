@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Odyssey Watch Companion</title>
+<style>
+  :root{
+    --bg:#07090C;
+    --card:#0E1218;
+    --card2:#12171F;
+    --amber:#C79A4B;
+    --amber-dim:rgba(199,154,75,.55);
+    --text:#B9B2A3;
+    --text-dim:rgba(185,178,163,.55);
+    --text-faint:rgba(185,178,163,.32);
+    --done:#2A313B;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:16px;
+    line-height:1.5;
+    min-height:100vh;
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:20px 16px 60px}
+
+  /* top bar */
+  .topbar{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:18px}
+  .title{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber-dim);font-weight:600}
+  .clock{font-variant-numeric:tabular-nums;font-size:22px;font-weight:600;color:var(--amber);display:none}
+  .clock .lbl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-faint);display:block;text-align:right;font-weight:500}
+
+  /* start screen */
+  #startScreen{text-align:center;padding:40px 10px}
+  #startScreen .pre{color:var(--text-dim);font-size:15px;max-width:400px;margin:0 auto 14px}
+  #startScreen .cue{color:var(--text);font-size:17px;font-weight:600;max-width:420px;margin:0 auto 34px}
+  #startScreen .cue b{color:var(--amber)}
+  #startBtn{
+    width:100%;
+    padding:34px 20px;
+    font-size:22px;
+    font-weight:700;
+    letter-spacing:.04em;
+    color:#07090C;
+    background:linear-gradient(135deg,#C79A4B,#9C7433);
+    border:none;
+    border-radius:16px;
+    cursor:pointer;
+  }
+  #startScreen .dimnote{margin-top:22px;font-size:12.5px;color:var(--text-faint)}
+
+  /* now card */
+  #liveArea{display:none}
+  .nowcard{
+    background:var(--card2);
+    border:1px solid rgba(199,154,75,.35);
+    border-radius:16px;
+    padding:22px 20px 18px;
+  }
+  .eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--amber);margin-bottom:8px}
+  .trigger{font-size:19px;font-weight:700;color:#D8D0C0;line-height:1.35;margin-bottom:14px}
+  .fieldlbl{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-faint);font-weight:700;margin:14px 0 4px}
+  .meaning,.watch{font-size:15px;color:var(--text);line-height:1.55}
+  .watch{color:var(--text-dim)}
+  #advanceBtn{
+    width:100%;
+    margin-top:20px;
+    padding:22px;
+    font-size:17px;
+    font-weight:700;
+    color:var(--amber);
+    background:rgba(199,154,75,.10);
+    border:1px solid rgba(199,154,75,.45);
+    border-radius:14px;
+    cursor:pointer;
+  }
+  #advanceBtn:active{background:rgba(199,154,75,.22)}
+
+  /* next preview */
+  .nextcard{
+    margin-top:14px;
+    background:var(--card);
+    border:1px solid rgba(185,178,163,.10);
+    border-radius:14px;
+    padding:16px 18px;
+  }
+  .nextcard .eyebrow{color:var(--text-faint)}
+  .nextcard .t{font-size:15px;font-weight:600;color:var(--text-dim)}
+
+  /* rail */
+  .raillbl{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--text-faint);font-weight:700;margin:30px 4px 10px}
+  .rail{display:flex;flex-direction:column;gap:8px}
+  .stopbtn{
+    display:flex;align-items:center;gap:12px;
+    width:100%;
+    text-align:left;
+    background:var(--card);
+    border:1px solid rgba(185,178,163,.08);
+    border-radius:12px;
+    padding:14px 16px;
+    cursor:pointer;
+    color:var(--text-dim);
+    font-size:14.5px;
+    font-weight:600;
+    font-family:inherit;
+  }
+  .stopbtn .n{
+    flex:0 0 26px;height:26px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:700;
+    background:rgba(185,178,163,.10);color:var(--text-faint);
+  }
+  .stopbtn.done{opacity:.38}
+  .stopbtn.done .n{background:var(--done)}
+  .stopbtn.current{border-color:rgba(199,154,75,.5);color:#D8D0C0}
+  .stopbtn.current .n{background:var(--amber);color:#07090C}
+  .railnote{margin-top:14px;font-size:12px;color:var(--text-faint);padding:0 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="title">The Odyssey</div>
+    <div class="clock" id="clock"><span class="lbl">Elapsed</span><span id="clockval">0:00</span></div>
+  </div>
+
+  <div id="startScreen">
+    <div class="pre">Tap Start at the very first moment of the film.</div>
+    <div class="cue">The opening: a bard pounding his staff on a table, chanting single words. <b>Listen for the word "a trick"</b> — that word is the spine of everything you're about to see.</div>
+    <button id="startBtn">Start — the bard has begun</button>
+    <div class="dimnote">Then keep this page up. When each listed moment appears on screen, tap the button and the next thing to watch for takes its place. Tap any item in the list below the card to jump if a scene arrives out of order.</div>
+  </div>
+
+  <div id="liveArea">
+    <div class="nowcard">
+      <div class="eyebrow" id="nowEyebrow">Watching for</div>
+      <div class="trigger" id="nowTrigger"></div>
+      <div class="fieldlbl">What it means</div>
+      <div class="meaning" id="nowMeaning"></div>
+      <div class="fieldlbl">Watch for</div>
+      <div class="watch" id="nowWatch"></div>
+      <button id="advanceBtn">This just happened — show me the next one</button>
+    </div>
+    <div class="nextcard" id="nextcard">
+      <div class="eyebrow">After that</div>
+      <div class="t" id="nextTitle"></div>
+    </div>
+
+    <div class="raillbl">All moments — tap to jump</div>
+    <div class="rail" id="rail"></div>
+    <div class="railnote">Scene order is Pageau's best reconstruction, not exact — the film cuts between Ithaca and the journey, so jump freely. The timer is just your bearings in a three hour runtime.</div>
+  </div>
+
+</div>
+<script>
+var STOPS = [
+  {
+    short: "Cenon runs down the hill at Troy",
+    trigger: "A thin young soldier (Elliot Page) runs down the beach toward the Trojan horse — and is speared almost instantly.",
+    meaning: "He should never have been there. He is a shepherd boy sent to war in a coward's place, by a lie Odysseus told. The full story arrives much later, in Hades — so don't judge this character now.",
+    watch: "His words about the horse: a gift for Athena. A sacred gift, used as a weapon — the crime underneath the whole movie."
+  },
+  {
+    short: "The priestess of Athena is killed",
+    trigger: "During the sack of Troy, a priestess is killed in front of Odysseus while her temple is desecrated.",
+    meaning: "Memorize her face. She becomes the Athena who guides him for the rest of the film — his conscience wearing the face of his crime.",
+    watch: "Every later appearance, ask: is he seeing a goddess, or seeing what he did?"
+  },
+  {
+    short: "Ithaca — suitors, Penelope, Telemachus",
+    trigger: "The palace overrun with feasting suitors; Telemachus argues with his mother.",
+    meaning: "A twenty-year hospitality violation — strangers devouring a man's house. Exactly what Odysseus did to Troy, slowed down.",
+    watch: "Penelope loves her son too tightly to release him. She doesn't believe he can lead — yet. That tension resolves at the very end."
+  },
+  {
+    short: "The swineherd's training lesson",
+    trigger: "A blind old man corrects Telemachus while sparring: you're defending too fast.",
+    meaning: "THE plant. Open yourself up, draw the attack in, then use it. Pretend weakness, let the enemy commit. This is the entire ending of the movie, spoken in act one.",
+    watch: "It's also a Sandler move — the power is in the restraint. Remember this line when a beggar walks into the palace three hours from now."
+  },
+  {
+    short: "The lot-drawing flashback",
+    trigger: "A flashback to the start of the war: lots drawn to decide who fights. Antinous draws the war lot — and tries to push it onto Cenon.",
+    meaning: "Odysseus lies to cover the noble family's shame: he publicly flips the lots. The coward stays home; the shepherd boy goes to die. Abdication creates the vacancy; someone unqualified gets crushed filling it.",
+    watch: "Antinous — the man who dodged this lot is the same man now squatting in Odysseus's palace. The suitor problem and the Cenon tragedy are one lie."
+  },
+  {
+    short: "\"Are you the people of the sea?\"",
+    trigger: "The crew pillages a village. A man on his knees, weeping, asks in subtitled Greek: are you the people of the sea?",
+    meaning: "They answer: no, we are Greeks from Ithaca. But they ARE the people of the sea — the feared destroyers of civilization everyone keeps talking about. The only actual Greek in the film is their victim.",
+    watch: "Thirty seconds that trap both audiences: whatever you think of the diverse casting, this army is depicted as the thing destroying civilization."
+  },
+  {
+    short: "The Cyclops",
+    trigger: "The crew enters a giant's cave and waits inside.",
+    meaning: "Hospitality violated in both directions: they enter uninvited (the Goldilocks sin); he eats his guests. When someone suggests talking to it, Odysseus says: we're past that. Both sides crossed the line — talk is off the table.",
+    watch: "The extra arrow. When he's already safe, watch the one unnecessary act of spite. That pride is the flaw the whole journey exists to burn out of him."
+  },
+  {
+    short: "The giant child (Laestrygonians)",
+    trigger: "On a strange shore, a figure that doesn't fit — taller than a man, but a child.",
+    meaning: "The child laughs at them, then screams at them. The two failed ways humans meet the unknown: mockery and fear. Once you see both, the massacre is certain.",
+    watch: "The reversal — the pillagers are now the pillaged. Away from home, you control nothing."
+  },
+  {
+    short: "Telemachus visits Menelaus and Helen",
+    trigger: "Telemachus, seeking news of his father, arrives at the court of Menelaus.",
+    meaning: "Broken marriage number one. Helen left willingly; Menelaus is cruel. Watch him turn her face to show the scar. Same actress plays her sister Clytemnestra — who murdered her husband Agamemnon when he came home.",
+    watch: "Telemachus's horror when told Orestes killed his own mother — 'he avenged his father.' A boy from a loving home can't even conceive of the broken one."
+  },
+  {
+    short: "Circe",
+    trigger: "A woman alone on an island; the men insist they mean no harm.",
+    meaning: "Not the feminist take. Her fear is earned — they're armed, they burned Troy. Seeing men only as appetite, she makes the outside match: pigs. But she turned her own sister into a crow. A victim whose wound became a license to wound.",
+    watch: "She names their condition — you're lost — and sends them to the land of the dead. The descent is about to touch bottom."
+  },
+  {
+    short: "Hades — Cenon and Agamemnon",
+    trigger: "The land of the dead. Cenon appears, still believing he wanted to go to war.",
+    meaning: "I died for your lie — two lies deep: the horse, and the lot. Listen precisely: bravest young MAN, not bravest warrior. Real bravery, vain bravery, in a role that was never his.",
+    watch: "Agamemnon, weak inside armor like an empty shell: my wife killed me when I came home. That warning is why the beggar disguise will be necessary. After this, the crew stops trusting Odysseus."
+  },
+  {
+    short: "The sirens",
+    trigger: "Odysseus bound, the song, and a speech about what he wants.",
+    meaning: "The ambition speech — the inner argument of every man: family, or the great career and the name? What you want is not really what you want; you learn the value of what you had by losing it.",
+    watch: "The sirens tell him the truth: you don't really want to go home. He aches for home and can't face home, at once. That contradiction IS the post-war heart of the film."
+  },
+  {
+    short: "Scylla and Charybdis",
+    trigger: "A choice between a whirlpool and cliffs; the crew no longer trusts him.",
+    meaning: "He knows the whirlpool kills everyone — so he recommends the whirlpool, and the distrustful crew insists on the cliffs, where he wanted them. Textbook negative reverse selling.",
+    watch: "Six still die, and they hate him when they realize he knew. Lying to save people who then resent the save."
+  },
+  {
+    short: "The cattle of the sun",
+    trigger: "An island, sacred cattle, a sworn promise.",
+    meaning: "The men break the promise; Zeus's patience ends; everyone dies. He brings home not one man.",
+    watch: "This is the bottom of his failure as a leader — before the bottom of his soul at Calypso's island."
+  },
+  {
+    short: "Calypso",
+    trigger: "A beautiful, strangely artificial woman; a medicine that makes him forget.",
+    meaning: "The beautiful fake — the drug of distraction and entertainment, aimed straight at us: a civilization forgetting who it is. It heals the wound and erases the man at the same time.",
+    watch: "Pageau's one criticism of the whole film: she lets him go too easily. A real addiction would have clung."
+  },
+  {
+    short: "The raft and the water",
+    trigger: "He gathers fragments of his old ship to build a raft.",
+    meaning: "Fragments of ship, fragments of memory. Her send-off is repentance in everything but the word: take the punishment, stop pretending you're not the people of the sea, let yourself die — and you won't die.",
+    watch: "When he goes under the water and lets go: a baptism. Don't analyze it live. Just watch a man stop fighting, and see what washes up on his home shore."
+  },
+  {
+    short: "The beggar enters the palace",
+    trigger: "A beggar in the hall, absorbing the suitors' abuse.",
+    meaning: "The swineherd's lesson made flesh: pretend weakness, draw them in, let them commit. Three hours ago an old blind man told you exactly how this ends.",
+    watch: "He is doing to his own house what he did to Troy — entering by trick. But this time to cleanse it, not destroy it."
+  },
+  {
+    short: "The slaughter and the crowning",
+    trigger: "The doors are barred.",
+    meaning: "The story ends in strength, not apology: suitors dead, wife regained, son crowned — despite everything he has done. Repentance and return, together. The two ditches — deny it all, or die of guilt — were both refused.",
+    watch: "Antinous swallowing his shame (Cenon's dying wish), and the quiet note under the triumph: he doesn't simply retake the throne. His final work is making Telemachus ready to hold it. The return of the father."
+  }
+];
+
+var idx = 0;
+var startTime = null;
+var timerInt = null;
+
+function safeGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function safeSet(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+function safeDel(k){ try { localStorage.removeItem(k); } catch(e){} }
+
+function fmt(sec){
+  var h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+  if(h>0) return h + ":" + String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0");
+  return m + ":" + String(s).padStart(2,"0");
+}
+function tick(){
+  if(startTime===null) return;
+  var el = Math.floor((Date.now()-startTime)/1000);
+  document.getElementById("clockval").textContent = fmt(el);
+}
+
+function render(){
+  var s = STOPS[idx];
+  document.getElementById("nowEyebrow").textContent = "Watching for — moment " + (idx+1) + " of " + STOPS.length;
+  document.getElementById("nowTrigger").textContent = s.trigger;
+  document.getElementById("nowMeaning").textContent = s.meaning;
+  document.getElementById("nowWatch").textContent = s.watch;
+  var nextEl = document.getElementById("nextcard");
+  if(idx+1 < STOPS.length){
+    nextEl.style.display = "block";
+    document.getElementById("nextTitle").textContent = STOPS[idx+1].short;
+  } else {
+    nextEl.style.display = "none";
+    document.getElementById("advanceBtn").textContent = "That's the last one. Enjoy the credits.";
+  }
+  var rail = document.getElementById("rail");
+  rail.innerHTML = "";
+  STOPS.forEach(function(st,i){
+    var b = document.createElement("button");
+    b.className = "stopbtn" + (i<idx ? " done" : "") + (i===idx ? " current" : "");
+    b.innerHTML = "<span class='n'>" + (i+1) + "</span><span>" + st.short + "</span>";
+    b.addEventListener("click", function(){ idx = i; safeSet("ody_idx", String(idx)); render(); window.scrollTo({top:0, behavior:"smooth"}); });
+    rail.appendChild(b);
+  });
+  safeSet("ody_idx", String(idx));
+}
+
+function begin(fromStorage){
+  document.getElementById("startScreen").style.display = "none";
+  document.getElementById("liveArea").style.display = "block";
+  document.getElementById("clock").style.display = "block";
+  if(!fromStorage){
+    startTime = Date.now();
+    safeSet("ody_start", String(startTime));
+  }
+  timerInt = setInterval(tick, 1000);
+  tick();
+  render();
+}
+
+document.getElementById("startBtn").addEventListener("click", function(){ idx = 0; begin(false); });
+document.getElementById("advanceBtn").addEventListener("click", function(){
+  if(idx+1 < STOPS.length){ idx++; render(); window.scrollTo({top:0, behavior:"smooth"}); }
+});
+
+// resume if the page reloaded mid-movie
+(function(){
+  var savedStart = safeGet("ody_start");
+  var savedIdx = safeGet("ody_idx");
+  if(savedStart){
+    var age = Date.now() - parseInt(savedStart,10);
+    if(age > 0 && age < 5*3600*1000){ // within 5 hours: resume
+      startTime = parseInt(savedStart,10);
+      idx = savedIdx ? Math.min(parseInt(savedIdx,10)||0, STOPS.length-1) : 0;
+      begin(true);
+      return;
+    }
+    safeDel("ody_start"); safeDel("ody_idx");
+  }
+})();
+</script>
+</body>
+</html>
